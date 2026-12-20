@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { GroupedColumns, HBars, LineArea, TableView } from '../components/charts';
 import { Empty, PageHeader, Progress, StatTile, StatusBadge } from '../components/ui';
 import { buildDemoState } from '../lib/demo';
-import { currentMonth, formatDate, lastMonths, monthLabel } from '../lib/dates';
+import { currentMonth, todayISO, formatDate, lastMonths, monthLabel } from '../lib/dates';
 import { budgetProgress, cashFlow, netWorth, netWorthSeries, savingsRate, spendingByCategory } from '../lib/finance';
 import { useMoney } from '../lib/useMoney';
+import { addDays, upcoming } from '../lib/recurring';
 import { useStore } from '../store';
+import { daysAway } from './Recurring';
 
 export function Dashboard() {
   const { state, dispatch } = useStore();
@@ -24,6 +26,7 @@ export function Dashboard() {
       prevFlow,
       rate: savingsRate(thisFlow),
       categories: spendingByCategory(state.transactions, month),
+      soon: upcoming(state.recurring, addDays(todayISO(), 14), 3),
       budgets: budgetProgress(state.budgets, state.transactions, month).sort((a, b) => b.ratio - a.ratio),
     };
   }, [state, month]);
@@ -53,7 +56,7 @@ export function Dashboard() {
     );
   }
 
-  const { nw, nwSeries, flows, thisFlow, prevFlow, rate, categories, budgets } = data;
+  const { nw, nwSeries, flows, thisFlow, prevFlow, rate, categories, budgets, soon } = data;
   const spendDelta = prevFlow.expense ? (thisFlow.expense - prevFlow.expense) / prevFlow.expense : null;
   const nwStart = nwSeries[0].net;
   const nwChange = nw.net - nwStart;
@@ -133,6 +136,27 @@ export function Dashboard() {
           />
         </div>
       </section>
+
+      {soon.length > 0 && (
+        <section className="card upcoming-strip">
+          <div className="card-title-row">
+            <h2 className="card-title">Coming up · next 14 days</h2>
+            <a href="#/recurring" className="link">Manage recurring</a>
+          </div>
+          <ul>
+            {soon.slice(0, 6).map(({ rule, date }) => (
+              <li key={rule.id + date}>
+                <div className="small muted">{daysAway(todayISO(), date)}</div>
+                <div className="tx-desc">{rule.description}</div>
+                <span className={`amount ${rule.type}`}>
+                  {rule.type === 'income' ? '+' : rule.type === 'expense' ? '−' : '⇄ '}
+                  {fmt(rule.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="grid-3">
         <div className="card">

@@ -1,6 +1,7 @@
-import { AppState, DEFAULT_CATEGORIES, Transaction } from '../types';
+import { AppState, DEFAULT_CATEGORIES, RecurringRule, Transaction } from '../types';
 import { addMonths, currentMonth, todayISO } from './dates';
 import { uid } from './id';
+import { occurrencesBetween, txFromRule } from './recurring';
 
 /** Deterministic PRNG so the demo looks the same each time. */
 function mulberry32(seed: number) {
@@ -32,21 +33,35 @@ export function buildDemoState(currency = 'USD'): AppState {
   };
   const day = (month: string, d: number) => `${month}-${String(d).padStart(2, '0')}`;
 
+  // Fixed, predictable money movements are recurring rules; their history is posted from the rule
+  // and `lastPosted` is set to the latest past occurrence, so nothing is posted twice.
+  const start = (d: number) => day(addMonths(thisMonth, -11), d);
+  const rule = (d: number, description: string, amount: number, type: RecurringRule['type'], category: string, accountId: string, toAccountId?: string): RecurringRule => ({
+    id: uid(), description, amount, type, category, accountId, toAccountId, frequency: 'monthly', startDate: start(d), active: true,
+  });
+  const recurring: RecurringRule[] = [
+    rule(1, 'Paycheck — Acme Co.', 285000, 'income', 'Salary', checking.id),
+    rule(15, 'Paycheck — Acme Co.', 285000, 'income', 'Salary', checking.id),
+    rule(2, 'Rent', 185000, 'expense', 'Housing', checking.id),
+    rule(3, 'Streaming services', 2799, 'expense', 'Subscriptions', card.id),
+    rule(6, 'Internet', 6500, 'expense', 'Utilities', checking.id),
+    rule(8, 'Phone plan', 4500, 'expense', 'Utilities', card.id),
+    rule(10, 'Gym membership', 4000, 'expense', 'Health', card.id),
+    rule(12, 'Car insurance', 13200, 'expense', 'Insurance', checking.id),
+    rule(14, 'Car loan payment', 38000, 'transfer', 'Debt payments', checking.id, carLoan.id),
+    rule(16, 'Transfer to savings', 60000, 'transfer', 'Transfer', checking.id, savings.id),
+    rule(17, 'Monthly index fund buy', 50000, 'transfer', 'Transfer', checking.id, brokerage.id),
+  ];
+  for (const r of recurring) {
+    const dates = occurrencesBetween(r, undefined, today);
+    for (const d of dates) txs.push(txFromRule(r, d));
+    r.lastPosted = dates[dates.length - 1];
+  }
+
   for (let i = 11; i >= 0; i--) {
     const m = addMonths(thisMonth, -i);
-    add(day(m, 1), 'Paycheck — Acme Co.', 285000, 'income', 'Salary', checking.id);
-    add(day(m, 15), 'Paycheck — Acme Co.', 285000, 'income', 'Salary', checking.id);
     if (rand() > 0.55) add(day(m, 20), 'Freelance design project', between(300, 1200), 'income', 'Freelance', checking.id);
-    add(day(m, 2), 'Rent', 185000, 'expense', 'Housing', checking.id);
     add(day(m, 5), 'Electric & gas', between(80, 160), 'expense', 'Utilities', checking.id);
-    add(day(m, 6), 'Internet', 6500, 'expense', 'Utilities', checking.id);
-    add(day(m, 8), 'Phone plan', 4500, 'expense', 'Utilities', card.id);
-    add(day(m, 3), 'Streaming services', 2799, 'expense', 'Subscriptions', card.id);
-    add(day(m, 10), 'Gym membership', 4000, 'expense', 'Health', card.id);
-    add(day(m, 12), 'Car insurance', 13200, 'expense', 'Insurance', checking.id);
-    add(day(m, 14), 'Car loan payment', 38000, 'transfer', 'Debt payments', checking.id, carLoan.id);
-    add(day(m, 16), 'Transfer to savings', 60000, 'transfer', 'Transfer', checking.id, savings.id);
-    add(day(m, 17), 'Monthly index fund buy', 50000, 'transfer', 'Transfer', checking.id, brokerage.id);
     for (const d of [4, 11, 18, 25]) add(day(m, d), 'Grocery store', between(70, 150), 'expense', 'Groceries', card.id);
     for (let k = 0; k < 4; k++) add(day(m, 1 + Math.floor(rand() * 27)), ['Thai place', 'Coffee shop', 'Pizza night', 'Brunch'][k], between(12, 70), 'expense', 'Dining out', card.id);
     for (let k = 0; k < 3; k++) add(day(m, 1 + Math.floor(rand() * 27)), 'Fuel', between(35, 60), 'expense', 'Transport', card.id);
@@ -74,6 +89,7 @@ export function buildDemoState(currency = 'USD'): AppState {
       { id: uid(), name: 'New laptop', target: 220000, saved: 140000, deadline: `${addMonths(thisMonth, 3)}-01` },
       { id: uid(), name: 'Japan trip', target: 600000, saved: 95000, deadline: `${addMonths(thisMonth, 14)}-01` },
     ],
+    recurring,
     categories: structuredClone(DEFAULT_CATEGORIES),
     settings: { currency, theme: 'system' },
   };

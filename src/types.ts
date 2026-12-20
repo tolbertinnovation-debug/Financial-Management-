@@ -22,6 +22,39 @@ export interface Transaction {
   /** destination account for transfers */
   toAccountId?: string;
   notes?: string;
+  /** set when the transaction was posted by a recurring rule */
+  recurringId?: string;
+}
+
+export type Frequency = 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+
+export const FREQUENCY_LABELS: Record<Frequency, string> = {
+  weekly: 'Weekly',
+  biweekly: 'Every 2 weeks',
+  monthly: 'Monthly',
+  quarterly: 'Every 3 months',
+  yearly: 'Yearly',
+};
+
+/** A schedule that posts a transaction automatically each time it comes due. */
+export interface RecurringRule {
+  id: string;
+  description: string;
+  /** cents, positive */
+  amount: number;
+  type: TxType;
+  category: string;
+  accountId: string;
+  toAccountId?: string;
+  notes?: string;
+  frequency: Frequency;
+  /** first occurrence, YYYY-MM-DD; also the anchor day for monthly schedules */
+  startDate: string;
+  /** last allowed occurrence (inclusive) */
+  endDate?: string;
+  /** date of the latest occurrence already posted or skipped; occurrences after it are pending */
+  lastPosted?: string;
+  active: boolean;
 }
 
 export interface Budget {
@@ -61,6 +94,7 @@ export interface AppState {
   budgets: Budget[];
   goals: Goal[];
   categories: Categories;
+  recurring: RecurringRule[];
   settings: Settings;
 }
 

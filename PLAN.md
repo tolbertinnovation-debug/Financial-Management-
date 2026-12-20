@@ -27,7 +27,8 @@ A personal finance platform that answers the questions people actually ask:
 3. **Accounts** — checking, savings, credit card, investment, cash, loan; live balances computed from transactions.
 4. **Budgets** — monthly limit per category with progress and over-budget status.
 5. **Goals** — savings targets with deadline and required monthly contribution.
-6. **Settings** — currency, light/dark theme, custom categories, JSON backup/restore, demo data, reset.
+6. **Recurring** (v1.1): repeating income, bills and transfers, posted automatically when due.
+7. **Settings** — currency, light/dark theme, custom categories, JSON backup/restore, demo data, reset.
 
 ## 4. Data model
 
@@ -38,14 +39,17 @@ Transaction { id, date (YYYY-MM-DD), description, amount (cents, >0),
 Budget      { id, category, limit (cents / month) }
 Goal        { id, name, target, saved, deadline? }
 Settings    { currency, theme }
+RecurringRule { id, template fields, frequency, startDate, endDate?, lastPosted?, active }
 ```
+
+Recurring rules post every occurrence after `lastPosted` up to today, then advance `lastPosted`,
+so running the check any number of times never posts a duplicate.
 
 Account balance = opening balance + income − expenses − transfers out + transfers in.
 Liability accounts (credit card, loan) carry negative balances; net worth is the sum.
 
 ## 5. Roadmap (v2+)
 
-- Recurring transactions & bill reminders
 - Bank sync (Plaid / open banking) — requires a backend and auth; would move to a server + encrypted DB
 - Multi-device sync (optional encrypted cloud backup)
 - Investment holdings & performance

@@ -1,5 +1,7 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
-import { Account, AppState, Budget, DEFAULT_CATEGORIES, Goal, Settings, Transaction, TxType } from './types';
+import { todayISO } from './lib/dates';
+import { collectDue, dayBefore, nextOccurrence, txFromRule } from './lib/recurring';
+import { Account, AppState, Budget, DEFAULT_CATEGORIES, Goal, RecurringRule, Settings, Transaction, TxType } from './types';
 
 const STORAGE_KEY = 'ledgerly:v1';
 
@@ -10,6 +12,7 @@ export function emptyState(): AppState {
     transactions: [],
     budgets: [],
     goals: [],
+    recurring: [],
     categories: structuredClone(DEFAULT_CATEGORIES),
     settings: { currency: 'USD', theme: 'system' },
   };
@@ -30,6 +33,10 @@ export function sanitizeState(raw: unknown): AppState {
     ),
     budgets: arr<Budget>(r.budgets).filter((b) => b && Number.isFinite(b.limit)),
     goals: arr<Goal>(r.goals).filter((g) => g && Number.isFinite(g.target) && Number.isFinite(g.saved)),
+    // Older backups have no `recurring` field — they load with none.
+    recurring: arr<RecurringRule>(r.recurring).filter(
+      (x) => x && typeof x.id === 'string' && typeof x.startDate === 'string' && Number.isFinite(x.amount) && ['weekly', 'biweekly', 'monthly', 'quarterly', 'yearly'].includes(x.frequency),
+    ),
     categories: {
       income: arr<string>(r.categories?.income).length ? arr<string>(r.categories?.income) : base.categories.income,
       expense: arr<string>(r.categories?.expense).length ? arr<string>(r.categories?.expense) : base.categories.expense,
@@ -59,6 +66,12 @@ export type Action =
   | { type: 'upsertGoal'; goal: Goal }
   | { type: 'deleteGoal'; id: string }
   | { type: 'settings'; settings: Partial<Settings> }
+  | { type: 'upsertRule'; rule: RecurringRule }
+  | { type: 'deleteRule'; id: string }
+  | { type: 'runRecurring'; today: string }
+  | { type: 'postNow'; id: string; today: string }
+  | { type: 'skipNext'; id: string }
+  | { type: 'setRuleActive'; id: string; active: boolean; today: string }
   | { type: 'addCategory'; kind: Exclude<TxType, 'transfer'>; name: string }
   | { type: 'removeCategory'; kind: Exclude<TxType, 'transfer'>; name: string };
 
@@ -84,6 +97,7 @@ export function reducer(state: AppState, action: Action): AppState {
         ...state,
         accounts: state.accounts.filter((a) => a.id !== action.id),
         transactions: state.transactions.filter((t) => t.accountId !== action.id && t.toAccountId !== action.id),
+        recurring: state.recurring.filter((r) => r.accountId !== action.id && r.toAccountId !== action.id),
       };
     case 'upsertTx':
       return { ...state, transactions: upsert(state.transactions, action.tx).sort(byDateDesc) };
@@ -99,6 +113,49 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, goals: upsert(state.goals, action.goal) };
     case 'deleteGoal':
       return { ...state, goals: state.goals.filter((g) => g.id !== action.id) };
+    case 'upsertRule':
+      return { ...state, recurring: upsert(state.recurring, action.rule) };
+    case 'deleteRule':
+      // Transactions already posted stay — they happened. They just lose their link.
+      return {
+        ...state,
+        recurring: state.recurring.filter((r) => r.id !== action.id),
+        transactions: state.transactions.map((t) => (t.recurringId === action.id ? { ...t, recurringId: undefined } : t)),
+      };
+    case 'runRecurring': {
+      const { txs, rules } = collectDue(state.recurring, action.today);
+      if (!txs.length) return state; // same object: no re-render, no save loop
+      return { ...state, recurring: rules, transactions: [...state.transactions, ...txs].sort(byDateDesc) };
+    }
+    case 'postNow': {
+      // Record the next pending occurrence early, dated today.
+      const rule = state.recurring.find((r) => r.id === action.id);
+      const next = rule && nextOccurrence(rule);
+      if (!rule || !next) return state;
+      const tx = txFromRule(rule, action.today);
+      return {
+        ...state,
+        recurring: state.recurring.map((r) => (r.id === rule.id ? { ...r, lastPosted: next } : r)),
+        transactions: [...state.transactions, tx].sort(byDateDesc),
+      };
+    }
+    case 'skipNext': {
+      const rule = state.recurring.find((r) => r.id === action.id);
+      const next = rule && nextOccurrence(rule);
+      if (!rule || !next) return state;
+      return { ...state, recurring: state.recurring.map((r) => (r.id === rule.id ? { ...r, lastPosted: next } : r)) };
+    }
+    case 'setRuleActive':
+      return {
+        ...state,
+        recurring: state.recurring.map((r) => {
+          if (r.id !== action.id) return r;
+          if (!action.active) return { ...r, active: false };
+          // Resuming does not back-post what was missed while paused.
+          const yesterday = dayBefore(action.today);
+          return { ...r, active: true, lastPosted: !r.lastPosted || r.lastPosted < yesterday ? yesterday : r.lastPosted };
+        }),
+      };
     case 'settings':
       return { ...state, settings: { ...state.settings, ...action.settings } };
     case 'addCategory': {
@@ -119,6 +176,17 @@ const Ctx = createContext<{ state: AppState; dispatch: (a: Action) => void } | n
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
+
+  // Post recurring transactions that have come due: on load, whenever rules change,
+  // and when the tab regains focus (the app may have stayed open past midnight).
+  useEffect(() => {
+    dispatch({ type: 'runRecurring', today: todayISO() });
+  }, [state.recurring]);
+  useEffect(() => {
+    const run = () => document.visibilityState === 'visible' && dispatch({ type: 'runRecurring', today: todayISO() });
+    document.addEventListener('visibilitychange', run);
+    return () => document.removeEventListener('visibilitychange', run);
+  }, []);
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

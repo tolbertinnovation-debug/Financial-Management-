@@ -3,7 +3,7 @@ import { todayISO, isValidISODate } from '../lib/dates';
 import { uid } from '../lib/id';
 import { centsToInput, toCents } from '../lib/money';
 import { useStore } from '../store';
-import { Transaction, TxType } from '../types';
+import { Frequency, FREQUENCY_LABELS, Transaction, TxType } from '../types';
 import { Field } from './ui';
 
 export function TxForm({ initial, onDone }: { initial?: Transaction; onDone: () => void }) {
@@ -16,6 +16,7 @@ export function TxForm({ initial, onDone }: { initial?: Transaction; onDone: () 
   const [accountId, setAccountId] = useState(initial?.accountId ?? state.accounts[0]?.id ?? '');
   const [toAccountId, setToAccountId] = useState(initial?.toAccountId ?? state.accounts[1]?.id ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [repeat, setRepeat] = useState<Frequency | 'none'>('none');
   const [error, setError] = useState('');
 
   const cats = type === 'transfer' ? ['Transfer', 'Debt payments'] : state.categories[type];
@@ -29,9 +30,25 @@ export function TxForm({ initial, onDone }: { initial?: Transaction; onDone: () 
     if (cents === null || cents <= 0) return setError('Amount must be a positive number.');
     if (!accountId) return setError('Choose an account.');
     if (type === 'transfer' && (!toAccountId || toAccountId === accountId)) return setError('Choose a different destination account.');
+    const base = {
+      description: description.trim(),
+      amount: cents,
+      type,
+      category: effectiveCategory,
+      accountId,
+      toAccountId: type === 'transfer' ? toAccountId : undefined,
+      notes: notes.trim() || undefined,
+    };
+    let recurringId = initial?.recurringId;
+    if (!initial && repeat !== 'none') {
+      // This transaction is the first occurrence; the rule takes over from the next one.
+      recurringId = uid();
+      dispatch({ type: 'upsertRule', rule: { id: recurringId, ...base, frequency: repeat, startDate: date, lastPosted: date, active: true } });
+    }
     dispatch({
       type: 'upsertTx',
       tx: {
+        recurringId,
         id: initial?.id ?? uid(),
         date,
         description: description.trim(),
@@ -106,6 +123,14 @@ export function TxForm({ initial, onDone }: { initial?: Transaction; onDone: () 
             {cats.map((c) => (
               <option key={c}>{c}</option>
             ))}
+          </select>
+        </Field>
+      )}
+      {!initial && (
+        <Field label="Repeat" hint={repeat === 'none' ? undefined : 'Future occurrences are recorded automatically. Manage them under Recurring.'}>
+          <select value={repeat} onChange={(e) => setRepeat(e.target.value as Frequency | 'none')}>
+            <option value="none">Doesn’t repeat</option>
+            {Object.entries(FREQUENCY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
       )}

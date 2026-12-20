@@ -5,6 +5,7 @@ import { Accounts } from './pages/Accounts';
 import { Budgets } from './pages/Budgets';
 import { Dashboard } from './pages/Dashboard';
 import { Goals } from './pages/Goals';
+import { Recurring } from './pages/Recurring';
 import { Settings } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
 import { useStore } from './store';
@@ -12,6 +13,7 @@ import { useStore } from './store';
 const ROUTES = [
   { path: 'dashboard', label: 'Dashboard', icon: <><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></>, Page: Dashboard },
   { path: 'transactions', label: 'Transactions', icon: <><path d="M4 7h16M4 12h16M4 17h10"/></>, Page: Transactions },
+  { path: 'recurring', label: 'Recurring', icon: <><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></>, Page: Recurring },
   { path: 'accounts', label: 'Accounts', icon: <><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></>, Page: Accounts },
   { path: 'budgets', label: 'Budgets', icon: <><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></>, Page: Budgets },
   { path: 'goals', label: 'Goals', icon: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></>, Page: Goals },

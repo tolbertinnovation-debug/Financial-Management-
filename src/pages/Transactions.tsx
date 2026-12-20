@@ -130,7 +130,10 @@ export function Transactions() {
                   <tr key={t.id}>
                     <td className="nowrap">{formatDate(t.date)}</td>
                     <td>
-                      <div className="tx-desc">{t.description}</div>
+                      <div className="tx-desc">
+                        {t.description}
+                        {t.recurringId && <span className="recur-mark" title="Recorded by a recurring schedule" aria-label="recurring">↻</span>}
+                      </div>
                       {t.notes && <div className="small muted">{t.notes}</div>}
                     </td>
                     <td className="hide-sm"><span className="chip">{t.category}</span></td>
