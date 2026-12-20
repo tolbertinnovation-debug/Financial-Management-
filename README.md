@@ -12,6 +12,7 @@ A private, local-first personal financial management platform. Track accounts, t
 - **Accounts**: checking, savings, credit cards, investments, cash, loans, with balances computed live
 - **Budgets**: monthly limits per category with on-track / near-limit / over-budget status
 - **Goals**: savings targets with the monthly amount needed to hit your date
+- **Installable app**: add it to your phone's home screen or your computer's dock; works offline, updates when you choose, with an "Add transaction" shortcut
 - **Settings**: currency, light/dark theme, custom categories, JSON backup and restore, demo data
 
 ## Getting started
@@ -22,6 +23,15 @@ npm run dev      # http://localhost:5173
 npm test         # unit tests for the finance logic
 npm run build    # static site in dist/; host anywhere
 ```
+
+### Installing
+
+Once deployed over HTTPS (or on `localhost`):
+- **Android / Chrome / Edge**: click **Install app** in the sidebar or in Settings, or use the browser menu.
+- **iPhone / iPad**: open in Safari, tap **Share**, then **Add to Home Screen**.
+
+The service worker is generated at build time (`pwa/`), so `npm run dev` runs without it. Use `npm run build && npm run preview` to test offline mode.
+To change the app icon, replace `assets/icon-source.png` and run `python3 pwa/make-icons.py` (needs Pillow).
 
 Click **Explore with demo data** on first launch to see a year of sample activity.
 

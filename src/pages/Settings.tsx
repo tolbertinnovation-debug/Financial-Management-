@@ -3,6 +3,7 @@ import { Field, PageHeader } from '../components/ui';
 import { buildDemoState } from '../lib/demo';
 import { todayISO } from '../lib/dates';
 import { download } from '../lib/download';
+import { isIOS, promptInstall, requestPersistence, usePwa } from '../pwa';
 import { emptyState, sanitizeState, useStore } from '../store';
 import { Theme } from '../types';
 
@@ -12,6 +13,7 @@ export function Settings() {
   const { state, dispatch } = useStore();
   const [msg, setMsg] = useState('');
   const [newCat, setNewCat] = useState({ income: '', expense: '' });
+  const pwa = usePwa();
 
   async function restore(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -83,6 +85,46 @@ export function Settings() {
           ))}
         </div>
         <p className="small muted">Categories used by a transaction or budget can’t be removed.</p>
+      </section>
+
+      <section className="card settings-section">
+        <h2 className="card-title">App</h2>
+        <div className="app-row">
+          <img src="./icons/icon-192.png" alt="" width="56" height="56" className="app-icon" />
+          <div>
+            {pwa.installed ? (
+              <p className="m0"><strong>✓ Installed on this device.</strong> Ledgerly opens in its own window and works offline.</p>
+            ) : pwa.canInstall ? (
+              <>
+                <p className="m0">Install Ledgerly to open it from your home screen or dock, in its own window, even offline.</p>
+                <button className="btn primary mt" onClick={() => void promptInstall()}>⬇ Install app</button>
+              </>
+            ) : isIOS() ? (
+              <p className="m0">
+                To install on iPhone or iPad: open this page in <strong>Safari</strong>, tap <strong>Share</strong> <span aria-hidden="true">⎋</span>, then <strong>Add to Home Screen</strong>.
+              </p>
+            ) : (
+              <p className="m0">
+                To install: use your browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. Works in Chrome, Edge, Samsung Internet and Safari.
+              </p>
+            )}
+            <p className="small muted m0 mt">
+              {pwa.online ? 'Works offline once loaded — changes are saved on this device.' : '● You’re offline. Everything still works and is saved on this device.'}
+            </p>
+          </div>
+        </div>
+        <div className="persist-row">
+          {pwa.persisted ? (
+            <span className="small"><strong>✓ Storage protected.</strong> Your browser won’t clear Ledgerly’s data to free up space.</span>
+          ) : pwa.persisted === false ? (
+            <>
+              <span className="small muted">Browsers may clear site data when the device runs low on space.</span>
+              <button className="btn small-btn" onClick={async () => setMsg((await requestPersistence()) ? 'Storage is now protected.' : 'Your browser declined. Installing the app usually allows it. Keep downloading backups.')}>
+                Protect my data
+              </button>
+            </>
+          ) : null}
+        </div>
       </section>
 
       <section className="card settings-section">

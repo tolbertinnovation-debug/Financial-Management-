@@ -8,6 +8,7 @@ import { Goals } from './pages/Goals';
 import { Recurring } from './pages/Recurring';
 import { Settings } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
+import { applyUpdate, promptInstall, usePwa } from './pwa';
 import { useStore } from './store';
 
 const ROUTES = [
@@ -38,6 +39,16 @@ export function App() {
   const { state } = useStore();
   const route = useHashRoute();
   const [quickAdd, setQuickAdd] = useState(false);
+  const pwa = usePwa();
+  const [updateDismissed, setUpdateDismissed] = useState(false);
+
+  // Home-screen shortcut "Add transaction" opens ./#/add.
+  useEffect(() => {
+    if (route !== 'add') return;
+    history.replaceState(null, '', '#/dashboard');
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    if (state.accounts.length) setQuickAdd(true);
+  }, [route, state.accounts.length]);
   const current = ROUTES.find((r) => r.path === route) ?? ROUTES[0];
 
   useEffect(() => {
@@ -54,7 +65,7 @@ export function App() {
     <div className="app">
       <aside className="sidebar">
         <a className="brand" href="#/dashboard">
-          <span className="brand-mark" aria-hidden="true">L</span>
+          <img className="brand-mark" src="./icons/icon-192.png" alt="" width="32" height="32" />
           <span>Ledgerly</span>
         </a>
         <nav aria-label="Main">
@@ -67,13 +78,28 @@ export function App() {
             </a>
           ))}
         </nav>
-        <div className="sidebar-foot small muted">🔒 Stored only on this device</div>
+        <div className="sidebar-foot small muted">
+          {pwa.canInstall && (
+            <button className="btn install-btn" onClick={() => void promptInstall()}>
+              ⬇ Install app
+            </button>
+          )}
+          {!pwa.online && <div className="offline-pill" role="status">● Offline — changes are saved</div>}
+          <div>🔒 Stored only on this device</div>
+        </div>
       </aside>
       <main className="main">
         <current.Page />
       </main>
       {state.accounts.length > 0 && (
         <button className="fab" onClick={() => setQuickAdd(true)} aria-label="Quick add transaction" title="Add transaction">+</button>
+      )}
+      {pwa.updateReady && !updateDismissed && (
+        <div className="toast" role="status">
+          <span>A new version of Ledgerly is ready.</span>
+          <button className="btn primary small-btn" onClick={applyUpdate}>Reload</button>
+          <button className="icon-btn" onClick={() => setUpdateDismissed(true)} aria-label="Later">×</button>
+        </div>
       )}
       {quickAdd && (
         <Modal title="New transaction" onClose={() => setQuickAdd(false)}>

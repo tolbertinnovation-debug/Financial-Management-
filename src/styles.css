@@ -94,7 +94,7 @@ code { font-size: 0.9em; background: var(--surface-2); padding: 1px 4px; border-
   padding: 20px 14px; background: var(--surface); border-right: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; padding: 0 8px; }
-.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--series-1); color: #fff; font-weight: 800; }
+.brand-mark { width: 36px; height: 36px; border-radius: 9px; flex: none; }
 nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-link { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 8px; color: var(--text-2); text-decoration: none; font-weight: 500; }
 .nav-link:hover { background: var(--surface-2); color: var(--text); }
@@ -102,7 +102,7 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-link.active .nav-icon { color: var(--accent); }
 .nav-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; flex: none; }
 .nav-icon svg { width: 18px; height: 18px; }
-.sidebar-foot { margin-top: auto; padding: 0 8px; }
+.sidebar-foot { margin-top: auto; padding: 0 8px; display: flex; flex-direction: column; }
 .main { padding: 28px 32px 96px; max-width: 1280px; width: 100%; }
 
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
@@ -323,3 +323,28 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
   .rule-list li { flex-direction: column; align-items: stretch; }
   .rule-actions { flex-wrap: wrap; justify-content: flex-start; }
 }
+
+/* ---------- Installed app ---------- */
+.install-btn { width: 100%; margin-bottom: 10px; }
+.offline-pill { color: var(--warning-text); margin-bottom: 6px; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 20%); font-size: 0.9rem; max-width: calc(100vw - 24px);
+}
+/* Installed on iPhone with viewport-fit=cover: keep content clear of the notch and home bar. */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .main { padding-top: max(28px, env(safe-area-inset-top)); }
+  @media (max-width: 860px) {
+    .sidebar { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+    .main { padding-top: max(20px, env(safe-area-inset-top)); }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  }
+}
+.app-row { display: flex; gap: 16px; align-items: flex-start; }
+.app-icon { border-radius: 13px; flex: none; }
+.persist-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.persist-row:empty { display: none; }
+.m0 { margin: 0; }
+.mt { margin-top: 8px; }

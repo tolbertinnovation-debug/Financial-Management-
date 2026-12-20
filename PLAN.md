@@ -18,6 +18,7 @@ A personal finance platform that answers the questions people actually ask:
 | Charts | **Hand-built SVG** | No heavy chart library; full control over accessibility (tooltips, table views, light/dark palettes). |
 | Money math | **Integer cents** internally | Avoids floating-point rounding errors (`0.1 + 0.2`). |
 | Routing | Hash-based tabs | Works on any static host (GitHub Pages, Netlify, S3) with no server config. |
+| Offline / install | **Hand-written service worker generated at build** | Caches the exact build files (versioned by content hash); no extra dependency. New versions wait for the user to click Reload. |
 | Testing | **Vitest** on the finance logic | Balances, budgets and CSV parsing are where bugs cost money. |
 
 ## 3. Feature scope (v1 — built)
@@ -28,7 +29,8 @@ A personal finance platform that answers the questions people actually ask:
 4. **Budgets** — monthly limit per category with progress and over-budget status.
 5. **Goals** — savings targets with deadline and required monthly contribution.
 6. **Recurring** (v1.1): repeating income, bills and transfers, posted automatically when due.
-7. **Settings** — currency, light/dark theme, custom categories, JSON backup/restore, demo data, reset.
+7. **Installable app** (v1.2): web app manifest, offline service worker, update prompt, home-screen shortcuts, persistent-storage request.
+8. **Settings** — currency, light/dark theme, custom categories, JSON backup/restore, demo data, reset.
 
 ## 4. Data model
 
@@ -54,7 +56,6 @@ Liability accounts (credit card, loan) carry negative balances; net worth is the
 - Multi-device sync (optional encrypted cloud backup)
 - Investment holdings & performance
 - Reports export (PDF) and yearly summaries
-- PWA install + offline caching
 
 ## 6. Run it
 
