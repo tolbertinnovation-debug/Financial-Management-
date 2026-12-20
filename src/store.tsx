@@ -1,0 +1,137 @@
+import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
+import { Account, AppState, Budget, DEFAULT_CATEGORIES, Goal, Settings, Transaction, TxType } from './types';
+
+const STORAGE_KEY = 'ledgerly:v1';
+
+export function emptyState(): AppState {
+  return {
+    version: 1,
+    accounts: [],
+    transactions: [],
+    budgets: [],
+    goals: [],
+    categories: structuredClone(DEFAULT_CATEGORIES),
+    settings: { currency: 'USD', theme: 'system' },
+  };
+}
+
+/** Validate and fill in an untrusted state object (from storage or a backup file). Throws on garbage. */
+export function sanitizeState(raw: unknown): AppState {
+  if (!raw || typeof raw !== 'object') throw new Error('Not a Ledgerly backup.');
+  const r = raw as Partial<AppState>;
+  if (r.version !== 1) throw new Error('Unsupported backup version.');
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  const base = emptyState();
+  return {
+    version: 1,
+    accounts: arr<Account>(r.accounts).filter((a) => a && typeof a.id === 'string' && Number.isFinite(a.openingBalance)),
+    transactions: arr<Transaction>(r.transactions).filter(
+      (t) => t && typeof t.id === 'string' && typeof t.date === 'string' && Number.isFinite(t.amount) && ['income', 'expense', 'transfer'].includes(t.type),
+    ),
+    budgets: arr<Budget>(r.budgets).filter((b) => b && Number.isFinite(b.limit)),
+    goals: arr<Goal>(r.goals).filter((g) => g && Number.isFinite(g.target) && Number.isFinite(g.saved)),
+    categories: {
+      income: arr<string>(r.categories?.income).length ? arr<string>(r.categories?.income) : base.categories.income,
+      expense: arr<string>(r.categories?.expense).length ? arr<string>(r.categories?.expense) : base.categories.expense,
+    },
+    settings: { ...base.settings, ...(r.settings ?? {}) },
+  };
+}
+
+function load(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? sanitizeState(JSON.parse(raw)) : emptyState();
+  } catch {
+    return emptyState();
+  }
+}
+
+export type Action =
+  | { type: 'replace'; state: AppState }
+  | { type: 'upsertAccount'; account: Account }
+  | { type: 'deleteAccount'; id: string }
+  | { type: 'upsertTx'; tx: Transaction }
+  | { type: 'addTxs'; txs: Transaction[] }
+  | { type: 'deleteTx'; id: string }
+  | { type: 'upsertBudget'; budget: Budget }
+  | { type: 'deleteBudget'; id: string }
+  | { type: 'upsertGoal'; goal: Goal }
+  | { type: 'deleteGoal'; id: string }
+  | { type: 'settings'; settings: Partial<Settings> }
+  | { type: 'addCategory'; kind: Exclude<TxType, 'transfer'>; name: string }
+  | { type: 'removeCategory'; kind: Exclude<TxType, 'transfer'>; name: string };
+
+function upsert<T extends { id: string }>(list: T[], item: T): T[] {
+  const i = list.findIndex((x) => x.id === item.id);
+  if (i < 0) return [...list, item];
+  const copy = list.slice();
+  copy[i] = item;
+  return copy;
+}
+
+const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.date);
+
+export function reducer(state: AppState, action: Action): AppState {
+  switch (action.type) {
+    case 'replace':
+      return action.state;
+    case 'upsertAccount':
+      return { ...state, accounts: upsert(state.accounts, action.account) };
+    case 'deleteAccount':
+      // Removing an account removes its transactions too, so balances never reference a missing account.
+      return {
+        ...state,
+        accounts: state.accounts.filter((a) => a.id !== action.id),
+        transactions: state.transactions.filter((t) => t.accountId !== action.id && t.toAccountId !== action.id),
+      };
+    case 'upsertTx':
+      return { ...state, transactions: upsert(state.transactions, action.tx).sort(byDateDesc) };
+    case 'addTxs':
+      return { ...state, transactions: [...state.transactions, ...action.txs].sort(byDateDesc) };
+    case 'deleteTx':
+      return { ...state, transactions: state.transactions.filter((t) => t.id !== action.id) };
+    case 'upsertBudget':
+      return { ...state, budgets: upsert(state.budgets, action.budget) };
+    case 'deleteBudget':
+      return { ...state, budgets: state.budgets.filter((b) => b.id !== action.id) };
+    case 'upsertGoal':
+      return { ...state, goals: upsert(state.goals, action.goal) };
+    case 'deleteGoal':
+      return { ...state, goals: state.goals.filter((g) => g.id !== action.id) };
+    case 'settings':
+      return { ...state, settings: { ...state.settings, ...action.settings } };
+    case 'addCategory': {
+      const name = action.name.trim();
+      const list = state.categories[action.kind];
+      if (!name || list.some((c) => c.toLowerCase() === name.toLowerCase())) return state;
+      return { ...state, categories: { ...state.categories, [action.kind]: [...list, name] } };
+    }
+    case 'removeCategory':
+      return {
+        ...state,
+        categories: { ...state.categories, [action.kind]: state.categories[action.kind].filter((c) => c !== action.name) },
+      };
+  }
+}
+
+const Ctx = createContext<{ state: AppState; dispatch: (a: Action) => void } | null>(null);
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, undefined, load);
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      /* storage full or disabled — the app keeps working in memory */
+    }
+  }, [state]);
+  const value = useMemo(() => ({ state, dispatch }), [state]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('useStore outside StoreProvider');
+  return ctx;
+}

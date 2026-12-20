@@ -1,0 +1,62 @@
+# Ledgerly — Personal Financial Management Platform
+
+## 1. Goal
+
+A personal finance platform that answers the questions people actually ask:
+
+- **Where is my money?** — accounts, balances, net worth
+- **Where did it go?** — transactions, spending by category, cash flow
+- **Am I on track?** — monthly budgets, savings goals, savings rate
+
+## 2. Key decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Architecture | **Local-first single-page app, no backend** | Financial data is sensitive. Keeping it in the browser means no server to breach, no accounts, no hosting cost, and it works offline. |
+| Framework | **React 18 + TypeScript + Vite** | Mature, fast builds, type safety on money logic. |
+| Storage | **`localStorage`**, versioned schema | Zero setup. JSON export/import gives backup and portability. |
+| Charts | **Hand-built SVG** | No heavy chart library; full control over accessibility (tooltips, table views, light/dark palettes). |
+| Money math | **Integer cents** internally | Avoids floating-point rounding errors (`0.1 + 0.2`). |
+| Routing | Hash-based tabs | Works on any static host (GitHub Pages, Netlify, S3) with no server config. |
+| Testing | **Vitest** on the finance logic | Balances, budgets and CSV parsing are where bugs cost money. |
+
+## 3. Feature scope (v1 — built)
+
+1. **Dashboard** — net worth, assets vs liabilities, this month's income/spending/savings rate, 6-month cash-flow chart, 12-month net-worth trend, top spending categories, budget alerts.
+2. **Transactions** — add / edit / delete income, expenses and transfers; search, filter by month, account, category and type; CSV import.
+3. **Accounts** — checking, savings, credit card, investment, cash, loan; live balances computed from transactions.
+4. **Budgets** — monthly limit per category with progress and over-budget status.
+5. **Goals** — savings targets with deadline and required monthly contribution.
+6. **Settings** — currency, light/dark theme, custom categories, JSON backup/restore, demo data, reset.
+
+## 4. Data model
+
+```
+Account     { id, name, type, openingBalance (cents) }
+Transaction { id, date (YYYY-MM-DD), description, amount (cents, >0),
+              type: income | expense | transfer, category, accountId, toAccountId? }
+Budget      { id, category, limit (cents / month) }
+Goal        { id, name, target, saved, deadline? }
+Settings    { currency, theme }
+```
+
+Account balance = opening balance + income − expenses − transfers out + transfers in.
+Liability accounts (credit card, loan) carry negative balances; net worth is the sum.
+
+## 5. Roadmap (v2+)
+
+- Recurring transactions & bill reminders
+- Bank sync (Plaid / open banking) — requires a backend and auth; would move to a server + encrypted DB
+- Multi-device sync (optional encrypted cloud backup)
+- Investment holdings & performance
+- Reports export (PDF) and yearly summaries
+- PWA install + offline caching
+
+## 6. Run it
+
+```bash
+npm install
+npm run dev     # local dev server
+npm test        # unit tests
+npm run build   # static build in dist/
+```
