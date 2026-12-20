@@ -4,6 +4,8 @@ A private, local-first personal financial management platform. Track accounts, t
 
 ![Dashboard: net worth, cash flow, spending and budgets](docs/dashboard.png)
 
+**Live app:** https://tolbertinnovation-debug.github.io/Financial-Management-/
+
 ## Features
 
 - **Dashboard**: net worth, monthly income/spending, savings rate, 6-month cash flow, 12-month net-worth trend, spending by category, budget alerts, recent activity
@@ -36,5 +38,14 @@ To change the app icon, replace `assets/icon-source.png` and run `python3 pwa/ma
 Click **Explore with demo data** on first launch to see a year of sample activity.
 
 ![Recurring: schedules and the next 30 days](docs/recurring.png)
+
+## Deployment
+
+Every push is built and tested by GitHub Actions (`.github/workflows/deploy.yml`). Pushes to the
+repository's default branch are also published to GitHub Pages, usually within a minute or two.
+
+One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+Installed copies of the app notice a new version on their own and show a "Reload" prompt.
 
 See [PLAN.md](PLAN.md) for the architecture decisions and roadmap.
