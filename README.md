@@ -43,6 +43,19 @@ Click **Explore with demo data** on first launch to see a year of sample activit
 
 ![Recurring: schedules and the next 30 days](docs/recurring.png)
 
+## Android app (APK)
+
+The same app is also packaged as a regular Android app with [Capacitor](https://capacitorjs.com) (`android/`).
+Every push to `main` builds a signed APK in GitHub Actions (`.github/workflows/android.yml`) and publishes it at
+https://github.com/tolbertinnovation-debug/Financial-Management-/releases/latest/download/Ledgerly.apk
+
+- The web files are bundled inside the APK, so it works with no connection and has its own storage.
+  Use encrypted sync, or backup and restore, to move data between it and the browser version.
+- Signing: `android/ledgerly-release.p12` is encrypted; its password is the `ANDROID_KEYSTORE_PASSWORD` repository secret.
+  Keep that password safe: updates must be signed with the same key.
+- Icons and splash screens: `python3 pwa/make-android-icons.py`.
+- Locally (needs Android Studio / the Android SDK): `npm run build && npx cap sync android && npx cap open android`.
+
 ## Encrypted sync (Dropbox)
 
 Sync appears under **Settings → Cloud sync** once a Dropbox app key is set in `src/config.ts`

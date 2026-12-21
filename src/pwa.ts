@@ -4,6 +4,7 @@
  * browser events such as `beforeinstallprompt` can fire before the app has mounted.
  */
 import { useSyncExternalStore } from 'react';
+import { isNative } from './native';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -29,7 +30,7 @@ const standalone = () =>
 let state: PwaState = {
   updateReady: false,
   canInstall: false,
-  installed: standalone(),
+  installed: isNative() || standalone(),
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   persisted: null,
 };
@@ -79,6 +80,12 @@ export async function requestPersistence(): Promise<boolean> {
 }
 
 export function initPwa() {
+  window.addEventListener('online', () => set({ online: true }));
+  window.addEventListener('offline', () => set({ online: false }));
+  // The Android app ships its files inside the APK and its storage is never evicted:
+  // no service worker, install prompt or storage request needed.
+  if (isNative()) return set({ persisted: true });
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault(); // show our own Install button instead of the mini-infobar
     deferredPrompt = e as BeforeInstallPromptEvent;
@@ -90,8 +97,6 @@ export function initPwa() {
     void requestPersistence(); // installed apps are usually granted this
   });
   window.matchMedia?.('(display-mode: standalone)').addEventListener?.('change', () => set({ installed: standalone() }));
-  window.addEventListener('online', () => set({ online: true }));
-  window.addEventListener('offline', () => set({ online: false }));
   navigator.storage?.persisted?.().then((p) => set({ persisted: p }));
 
   // The service worker only exists in production builds.

@@ -70,7 +70,7 @@ function PasteCode({ error }: { error: string | null }) {
       }}
     >
       <p className="m0">
-        Dropbox opened in Safari. Sign in, tap <strong>Allow</strong>, then copy the code it shows and paste it here.
+        Dropbox opened in your browser. Sign in, tap <strong>Allow</strong>, then copy the code it shows and paste it here.
       </p>
       <Field label="Code from Dropbox">
         <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="one-time-code" autoFocus required />

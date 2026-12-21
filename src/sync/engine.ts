@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { mergeStates, sameData } from '../lib/merge';
+import { isNative } from '../native';
 import { isIOS } from '../pwa';
 import type { Action } from '../store';
 import { sanitizeState } from '../store';
@@ -119,12 +120,15 @@ async function askForPassphrase() {
 
 // ---- sign-in ----
 /** Installed on iPhone/iPad: Safari can't hand the sign-in back to the app, so paste a code instead. */
-const needsCodeFlow = () => isIOS() && window.matchMedia?.('(display-mode: standalone)').matches;
+/** The Android app can't receive the redirect either: it opens Dropbox in the browser and takes a code. */
+const needsCodeFlow = () => isNative() || (isIOS() && window.matchMedia?.('(display-mode: standalone)').matches);
 
 export async function connect(): Promise<void> {
   set({ error: null });
   if (needsCodeFlow()) {
-    window.open(await dbx.beginAuth(false), '_blank', 'noopener');
+    const url = await dbx.beginAuth(false);
+    if (isNative()) await (await import('@capacitor/browser')).Browser.open({ url });
+    else window.open(url, '_blank', 'noopener');
     set({ phase: 'awaiting-code' });
   } else {
     location.assign(await dbx.beginAuth(true));

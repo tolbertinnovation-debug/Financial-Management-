@@ -1,0 +1,72 @@
+# Builds the Android app (APK) and publishes it as a GitHub release.
+# Latest download: https://github.com/<owner>/<repo>/releases/latest/download/Ledgerly.apk
+# Needs the repository secret ANDROID_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions).
+name: Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
+      # Without the secret, only check that the app compiles, and say what's missing.
+      - name: Build (unsigned check)
+        if: env.ANDROID_KEYSTORE_PASSWORD == ''
+        working-directory: android
+        run: |
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          echo "::warning::APK not published: add the ANDROID_KEYSTORE_PASSWORD repository secret, then re-run this workflow."
+      - name: Build signed APK
+        if: env.ANDROID_KEYSTORE_PASSWORD != ''
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Verify signature
+        if: env.ANDROID_KEYSTORE_PASSWORD != ''
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs "$APK"
+          cp "$APK" Ledgerly.apk
+      - uses: actions/upload-artifact@v4
+        if: env.ANDROID_KEYSTORE_PASSWORD != ''
+        with:
+          name: Ledgerly-apk
+          path: Ledgerly.apk
+      - name: Publish release
+        if: env.ANDROID_KEYSTORE_PASSWORD != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-1.3.${{ github.run_number }}
+          name: Ledgerly for Android 1.3.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: Ledgerly.apk
+          body: |
+            Install: open this page on your Android phone, tap **Ledgerly.apk**, then **Install**
+            (allow your browser to install apps if asked). Newer versions install over older ones and keep your data.

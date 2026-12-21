@@ -4,6 +4,7 @@ import { Field, PageHeader } from '../components/ui';
 import { buildDemoState } from '../lib/demo';
 import { todayISO } from '../lib/dates';
 import { download } from '../lib/download';
+import { isNative } from '../native';
 import { isIOS, promptInstall, requestPersistence, usePwa } from '../pwa';
 import { emptyState, sanitizeState, useStore } from '../store';
 import { useSyncStatus } from '../sync/engine';
@@ -111,6 +112,12 @@ export function Settings() {
             ) : (
               <p className="m0">
                 To install: use your browser’s menu and choose <strong>Install app</strong> or <strong>Add to Home screen</strong>. Works in Chrome, Edge, Samsung Internet and Safari.
+              </p>
+            )}
+            {!isNative() && /android/i.test(navigator.userAgent) && (
+              <p className="small m0 mt">
+                Prefer a regular Android app?{' '}
+                <a href="https://github.com/tolbertinnovation-debug/Financial-Management-/releases/latest/download/Ledgerly.apk">Download Ledgerly.apk</a>
               </p>
             )}
             <p className="small muted m0 mt">
