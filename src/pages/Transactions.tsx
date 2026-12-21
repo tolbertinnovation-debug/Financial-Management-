@@ -117,23 +117,31 @@ export function Transactions() {
             <table className="data-table">
               <thead>
                 <tr>
-                  <th>Date</th>
+                  <th className="hide-sm">Date</th>
                   <th>Description</th>
                   <th className="hide-sm">Category</th>
                   <th className="hide-sm">Account</th>
                   <th className="num">Amount</th>
-                  <th><span className="sr-only">Actions</span></th>
+                  <th className="hide-sm"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.slice(0, limit).map((t) => (
-                  <tr key={t.id}>
-                    <td className="nowrap">{formatDate(t.date)}</td>
+                  <tr
+                    key={t.id}
+                    className="clickable"
+                    tabIndex={0}
+                    aria-label={`Edit ${t.description}`}
+                    onClick={() => setEditing(t)}
+                    onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && setEditing(t)}
+                  >
+                    <td className="nowrap hide-sm">{formatDate(t.date)}</td>
                     <td>
                       <div className="tx-desc">
                         {t.description}
                         {t.recurringId && <span className="recur-mark" title="Recorded by a recurring schedule" aria-label="recurring">↻</span>}
                       </div>
+                      <div className="small muted show-sm">{formatDate(t.date)} · {t.category}</div>
                       {t.notes && <div className="small muted">{t.notes}</div>}
                     </td>
                     <td className="hide-sm"><span className="chip">{t.category}</span></td>
@@ -145,7 +153,7 @@ export function Transactions() {
                       {t.type === 'income' ? '+' : t.type === 'expense' ? '−' : '⇄ '}
                       {fmt(t.amount)}
                     </td>
-                    <td className="row-actions">
+                    <td className="row-actions hide-sm" onClick={(e) => e.stopPropagation()}>
                       <button className="icon-btn" onClick={() => setEditing(t)} aria-label={`Edit ${t.description}`}>✎</button>
                       <button
                         className="icon-btn danger"

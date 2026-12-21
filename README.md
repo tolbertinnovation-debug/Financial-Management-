@@ -23,6 +23,7 @@ A private, local-first personal financial management platform. Track accounts, t
 npm install
 npm run dev      # http://localhost:5173
 npm test         # unit tests for the finance logic
+npm run test:layout  # after a build: every page on phones 320px wide up to desktop
 npm run build    # static site in dist/; host anywhere
 ```
 

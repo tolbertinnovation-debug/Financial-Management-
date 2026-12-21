@@ -139,6 +139,21 @@ export function TxForm({ initial, onDone }: { initial?: Transaction; onDone: () 
       </Field>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="form-actions">
+        {initial && (
+          <button
+            type="button"
+            className="btn danger"
+            onClick={() => {
+              if (confirm(`Delete "${initial.description}"?`)) {
+                dispatch({ type: 'deleteTx', id: initial.id });
+                onDone();
+              }
+            }}
+          >
+            Delete
+          </button>
+        )}
+        <span className="spacer" />
         <button type="button" className="btn" onClick={onDone}>Cancel</button>
         <button type="submit" className="btn primary">{initial ? 'Save changes' : 'Add transaction'}</button>
       </div>

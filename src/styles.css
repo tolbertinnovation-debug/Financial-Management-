@@ -100,6 +100,10 @@ nav { display: flex; flex-direction: column; gap: 2px; }
 .nav-link:hover { background: var(--surface-2); color: var(--text); }
 .nav-link.active { background: var(--surface-2); color: var(--text); }
 .nav-link.active .nav-icon { color: var(--accent); }
+.nav-bar { display: none; }
+button.nav-link { border: none; background: none; font: inherit; cursor: pointer; }
+.show-sm { display: none; }
+tr.clickable { cursor: pointer; }
 .nav-icon { width: 18px; height: 18px; display: inline-grid; place-items: center; flex: none; }
 .nav-icon svg { width: 18px; height: 18px; }
 .sidebar-foot { margin-top: auto; padding: 0 8px; display: flex; flex-direction: column; }
@@ -193,7 +197,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 .tt-row { display: flex; align-items: center; gap: 6px; }
 .tt-row strong { margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
 .tt-sub { color: var(--text-2); margin-top: 2px; }
-.table-view { margin-top: 8px; font-size: 0.82rem; }
+.table-view { margin-top: 8px; font-size: 0.82rem; max-width: 100%; overflow-x: auto; }
 .table-view summary { cursor: pointer; color: var(--text-2); }
 .table-view table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .table-view th, .table-view td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
@@ -289,8 +293,27 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
     flex-direction: row; padding: 6px; border-right: none; border-top: 1px solid var(--border);
   }
   .brand, .sidebar-foot { display: none; }
-  nav { flex-direction: row; justify-content: space-around; width: 100%; }
-  .nav-link { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 0.68rem; flex: 1; text-align: center; }
+  .nav-full { display: none; }
+  /* Five equal slots that can always shrink: the bar never gets wider than the screen. */
+  .nav-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; width: 100%; }
+  .nav-bar .nav-link { flex-direction: column; gap: 3px; padding: 7px 2px 6px; font-size: 0.7rem; text-align: center; min-width: 0; }
+  .nav-bar .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-bar .nav-icon, .nav-bar .nav-icon svg { width: 22px; height: 22px; }
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 31; background: rgb(15 18 25 / 30%); }
+  .more-sheet {
+    position: fixed; z-index: 32; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    min-width: 200px; padding: 6px; border-radius: 14px; background: var(--surface);
+    border: 1px solid var(--border); box-shadow: 0 12px 32px rgb(0 0 0 / 25%);
+    display: flex; flex-direction: column;
+  }
+  .sheet-link {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; border: none; background: none;
+    font: inherit; font-weight: 500; color: var(--text); text-decoration: none; text-align: left; cursor: pointer;
+  }
+  .sheet-link:hover, .sheet-link.active { background: var(--surface-2); }
+  .sheet-link.active .nav-icon { color: var(--accent); }
+  .show-sm { display: block; margin-top: 2px; }
+  .data-table td, .data-table th { padding: 10px 12px; }
   .main { padding: 20px 16px 110px; }
   .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
   .filters { grid-template-columns: 1fr 1fr; }
@@ -301,7 +324,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1
 }
 @media (max-width: 480px) {
   .form-grid { grid-template-columns: 1fr; }
-  .stats { grid-template-columns: 1fr 1fr; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .stat { padding: 14px 16px; }
+}
+@media (max-width: 380px) {
+  /* Very narrow phones: amounts like $45,436.24 need the full width. */
+  .stats { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Recurring ---------- */

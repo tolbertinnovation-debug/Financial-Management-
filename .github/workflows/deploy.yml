@@ -31,6 +31,11 @@ jobs:
       - run: npm test
       - run: npm run build
 
+      # Every page on phones from 320px wide to desktop: nothing wider than the screen,
+      # every menu button tappable.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:layout
+
       - name: Upload site
         if: github.ref_name == github.event.repository.default_branch
         uses: actions/upload-pages-artifact@v3
