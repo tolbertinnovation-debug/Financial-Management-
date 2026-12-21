@@ -10,6 +10,7 @@ import { Settings } from './pages/Settings';
 import { Transactions } from './pages/Transactions';
 import { applyUpdate, promptInstall, usePwa } from './pwa';
 import { useStore } from './store';
+import { useSyncStatus } from './sync/engine';
 
 const ROUTES = [
   { path: 'dashboard', label: 'Dashboard', short: 'Home', phone: 'bar', icon: <><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></>, Page: Dashboard },
@@ -123,7 +124,7 @@ export function App() {
             </button>
           )}
           {!pwa.online && <div className="offline-pill" role="status">● Offline — changes are saved</div>}
-          <div>🔒 Stored only on this device</div>
+          <SyncFoot />
         </div>
       </aside>
       {moreOpen && (
@@ -165,4 +166,12 @@ export function App() {
       )}
     </div>
   );
+}
+
+function SyncFoot() {
+  const s = useSyncStatus();
+  if (s.phase === 'idle' || s.phase === 'syncing') return <a href="#/settings" className="sync-foot">🔒 Encrypted sync on{s.phase === 'syncing' ? ' · syncing…' : ''}</a>;
+  if (s.phase === 'error') return <a href="#/settings" className="sync-foot error">! Sync problem — see Settings</a>;
+  if (s.phase === 'needs-passphrase') return <a href="#/settings" className="sync-foot">🔑 Enter sync passphrase</a>;
+  return <div>🔒 Stored only on this device</div>;
 }

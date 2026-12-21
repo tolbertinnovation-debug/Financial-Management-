@@ -1,10 +1,12 @@
 import { ChangeEvent, useState } from 'react';
+import { SyncSettings } from '../components/SyncSettings';
 import { Field, PageHeader } from '../components/ui';
 import { buildDemoState } from '../lib/demo';
 import { todayISO } from '../lib/dates';
 import { download } from '../lib/download';
 import { isIOS, promptInstall, requestPersistence, usePwa } from '../pwa';
 import { emptyState, sanitizeState, useStore } from '../store';
+import { useSyncStatus } from '../sync/engine';
 import { Theme } from '../types';
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'INR', 'NGN', 'ZAR', 'MXN', 'BRL', 'CHF', 'CNY', 'KES', 'GHS'];
@@ -14,6 +16,9 @@ export function Settings() {
   const [msg, setMsg] = useState('');
   const [newCat, setNewCat] = useState({ income: '', expense: '' });
   const pwa = usePwa();
+  const sync = useSyncStatus();
+  const synced = sync.phase === 'idle' || sync.phase === 'syncing' || sync.phase === 'error';
+  const everywhere = synced ? ' This also changes your other synced devices.' : '';
 
   async function restore(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -21,7 +26,7 @@ export function Settings() {
     if (!file) return;
     try {
       const next = sanitizeState(JSON.parse(await file.text()));
-      if (confirm('Replace all current data with this backup?')) {
+      if (confirm(`Replace all current data with this backup?${everywhere}`)) {
         dispatch({ type: 'replace', state: next });
         setMsg(`Restored ${next.accounts.length} accounts and ${next.transactions.length} transactions.`);
       }
@@ -127,10 +132,14 @@ export function Settings() {
         </div>
       </section>
 
+      <SyncSettings />
+
       <section className="card settings-section">
         <h2 className="card-title">Your data</h2>
         <p className="muted small">
-          Everything is stored only in this browser. Download a backup regularly — clearing browser data will erase it.
+          {synced
+            ? 'Your data is stored in this browser and synced, encrypted, through Dropbox. A downloaded backup is still a good idea.'
+            : 'Everything is stored only in this browser. Download a backup regularly — clearing browser data will erase it.'}
         </p>
         <div className="row gap wrap">
           <button className="btn primary" onClick={() => download(`ledgerly-backup-${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json')}>
@@ -142,13 +151,15 @@ export function Settings() {
           </label>
           <button
             className="btn"
+            disabled={synced}
+            title={synced ? 'Turn off sync to load demo data' : undefined}
             onClick={() => confirm('Replace all current data with demo data?') && dispatch({ type: 'replace', state: buildDemoState(state.settings.currency) })}
           >
             Load demo data
           </button>
           <button
             className="btn danger"
-            onClick={() => confirm('Erase ALL accounts, transactions, budgets and goals? This cannot be undone.') && dispatch({ type: 'replace', state: { ...emptyState(), settings: state.settings } })}
+            onClick={() => confirm(`Erase ALL accounts, transactions, budgets and goals? This cannot be undone.${everywhere}`) && dispatch({ type: 'replace', state: { ...emptyState(), settings: state.settings } })}
           >
             Erase all data
           </button>

@@ -3,6 +3,8 @@ export type TxType = 'income' | 'expense' | 'transfer';
 
 export interface Account {
   id: string;
+  /** ms timestamp of the last change; used to merge devices during sync */
+  updatedAt?: number;
   name: string;
   type: AccountType;
   /** cents; negative for money owed (credit card, loan) */
@@ -11,6 +13,8 @@ export interface Account {
 
 export interface Transaction {
   id: string;
+  /** ms timestamp of the last change; used to merge devices during sync */
+  updatedAt?: number;
   /** YYYY-MM-DD */
   date: string;
   description: string;
@@ -39,6 +43,8 @@ export const FREQUENCY_LABELS: Record<Frequency, string> = {
 /** A schedule that posts a transaction automatically each time it comes due. */
 export interface RecurringRule {
   id: string;
+  /** ms timestamp of the last change; used to merge devices during sync */
+  updatedAt?: number;
   description: string;
   /** cents, positive */
   amount: number;
@@ -59,6 +65,8 @@ export interface RecurringRule {
 
 export interface Budget {
   id: string;
+  /** ms timestamp of the last change; used to merge devices during sync */
+  updatedAt?: number;
   category: string;
   /** cents per month */
   limit: number;
@@ -66,6 +74,8 @@ export interface Budget {
 
 export interface Goal {
   id: string;
+  /** ms timestamp of the last change; used to merge devices during sync */
+  updatedAt?: number;
   name: string;
   /** cents */
   target: number;
@@ -96,6 +106,10 @@ export interface AppState {
   categories: Categories;
   recurring: RecurringRule[];
   settings: Settings;
+  /** ms timestamp of the last change to settings or categories (synced as one unit) */
+  prefsUpdatedAt?: number;
+  /** id -> ms timestamp of deletion, so deletes propagate between synced devices */
+  deleted?: Record<string, number>;
 }
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {

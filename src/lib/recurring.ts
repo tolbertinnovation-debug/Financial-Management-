@@ -1,5 +1,4 @@
 import { Frequency, RecurringRule, Transaction } from '../types';
-import { uid } from './id';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -52,9 +51,13 @@ export function nextOccurrence(rule: RecurringRule): string | null {
   return null;
 }
 
-export function txFromRule(rule: RecurringRule, date: string): Transaction {
+/**
+ * The transaction for one occurrence of a rule. Its id is derived from the rule and the occurrence,
+ * so two synced devices that both post the same bill produce the same transaction, not a duplicate.
+ */
+export function txFromRule(rule: RecurringRule, date: string, occurrenceDate = date): Transaction {
   return {
-    id: uid(),
+    id: `rec:${rule.id}:${occurrenceDate}`,
     date,
     description: rule.description,
     amount: rule.amount,

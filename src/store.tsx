@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { todayISO } from './lib/dates';
+import { mergeStates, sameData, trackChanges } from './lib/merge';
 import { collectDue, dayBefore, nextOccurrence, txFromRule } from './lib/recurring';
 import { Account, AppState, Budget, DEFAULT_CATEGORIES, Goal, RecurringRule, Settings, Transaction, TxType } from './types';
 
@@ -15,6 +16,7 @@ export function emptyState(): AppState {
     recurring: [],
     categories: structuredClone(DEFAULT_CATEGORIES),
     settings: { currency: 'USD', theme: 'system' },
+    deleted: {},
   };
 }
 
@@ -42,6 +44,11 @@ export function sanitizeState(raw: unknown): AppState {
       expense: arr<string>(r.categories?.expense).length ? arr<string>(r.categories?.expense) : base.categories.expense,
     },
     settings: { ...base.settings, ...(r.settings ?? {}) },
+    prefsUpdatedAt: Number.isFinite(r.prefsUpdatedAt) ? r.prefsUpdatedAt : undefined,
+    deleted:
+      r.deleted && typeof r.deleted === 'object'
+        ? Object.fromEntries(Object.entries(r.deleted).filter(([, t]) => Number.isFinite(t)))
+        : {},
   };
 }
 
@@ -56,6 +63,8 @@ function load(): AppState {
 
 export type Action =
   | { type: 'replace'; state: AppState }
+  /** merge in a copy from another device (cloud sync); not itself tracked as a local change */
+  | { type: 'applyRemote'; state: AppState }
   | { type: 'upsertAccount'; account: Account }
   | { type: 'deleteAccount'; id: string }
   | { type: 'upsertTx'; tx: Transaction }
@@ -85,7 +94,24 @@ function upsert<T extends { id: string }>(list: T[], item: T): T[] {
 
 const byDateDesc = (a: Transaction, b: Transaction) => b.date.localeCompare(a.date);
 
+/**
+ * Every local change is stamped (updatedAt / deletion records) by trackChanges, so it can be merged
+ * with other devices. Data arriving from another device is merged, not stamped.
+ */
 export function reducer(state: AppState, action: Action): AppState {
+  if (action.type === 'applyRemote') {
+    const merged = mergeStates(state, action.state);
+    return sameData(merged, state) ? state : merged;
+  }
+  return trackChanges(state, baseReducer(state, action), Date.now());
+}
+
+const notIn = (txs: Transaction[]) => {
+  const ids = new Set(txs.map((t) => t.id));
+  return (t: Transaction) => !ids.has(t.id);
+};
+
+function baseReducer(state: AppState, action: Exclude<Action, { type: 'applyRemote' }>): AppState {
   switch (action.type) {
     case 'replace':
       return action.state;
@@ -102,7 +128,7 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'upsertTx':
       return { ...state, transactions: upsert(state.transactions, action.tx).sort(byDateDesc) };
     case 'addTxs':
-      return { ...state, transactions: [...state.transactions, ...action.txs].sort(byDateDesc) };
+      return { ...state, transactions: [...state.transactions, ...action.txs.filter(notIn(state.transactions))].sort(byDateDesc) };
     case 'deleteTx':
       return { ...state, transactions: state.transactions.filter((t) => t.id !== action.id) };
     case 'upsertBudget':
@@ -125,14 +151,16 @@ export function reducer(state: AppState, action: Action): AppState {
     case 'runRecurring': {
       const { txs, rules } = collectDue(state.recurring, action.today);
       if (!txs.length) return state; // same object: no re-render, no save loop
-      return { ...state, recurring: rules, transactions: [...state.transactions, ...txs].sort(byDateDesc) };
+      // Another synced device may already have posted some of these occurrences.
+      const fresh = txs.filter(notIn(state.transactions));
+      return { ...state, recurring: rules, transactions: [...state.transactions, ...fresh].sort(byDateDesc) };
     }
     case 'postNow': {
       // Record the next pending occurrence early, dated today.
       const rule = state.recurring.find((r) => r.id === action.id);
       const next = rule && nextOccurrence(rule);
       if (!rule || !next) return state;
-      const tx = txFromRule(rule, action.today);
+      const tx = txFromRule(rule, action.today, next);
       return {
         ...state,
         recurring: state.recurring.map((r) => (r.id === rule.id ? { ...r, lastPosted: next } : r)),

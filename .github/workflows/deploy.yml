@@ -35,6 +35,8 @@ jobs:
       # every menu button tappable.
       - run: npx playwright install --with-deps chromium
       - run: npm run test:layout
+      # Two devices syncing through a fake Dropbox: encryption, passphrase check, adds/deletes, save races.
+      - run: npm run test:sync
 
       - name: Upload site
         if: github.ref_name == github.event.repository.default_branch
