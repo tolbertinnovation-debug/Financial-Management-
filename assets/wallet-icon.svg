@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Simplified wallet mark for small sizes (favicon, tabs, sidebar), drawn from icon-source.png -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f5cff"/>
+      <stop offset="1" stop-color="#0a2fc4"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2f9c"/>
+      <stop offset="1" stop-color="#0d1a6e"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#tile)"/>
+  <!-- bill peeking out -->
+  <rect x="15" y="9" width="30" height="20" rx="3" fill="#7be07e" transform="rotate(-8 30 19)"/>
+  <rect x="19" y="12" width="22" height="14" rx="2" fill="none" stroke="#1f9a3c" stroke-width="1.6" transform="rotate(-8 30 19)"/>
+  <circle cx="30" cy="19" r="4" fill="#1f9a3c" transform="rotate(-8 30 19)"/>
+  <!-- wallet body with light rim so it separates from the tile -->
+  <rect x="8" y="22" width="44" height="32" rx="6" fill="url(#body)" stroke="#6f95ff" stroke-width="1.6"/>
+  <!-- clasp -->
+  <rect x="42" y="31" width="14" height="12" rx="4" fill="#24389f" stroke="#6f95ff" stroke-width="1.4"/>
+  <circle cx="49" cy="37" r="3" fill="#ffc21a"/>
+  <!-- person + swoosh -->
+  <circle cx="25" cy="32.5" r="4.2" fill="#fff"/>
+  <path d="M17 46c0-5.2 3.6-8.4 8-8.4s8 3.2 8 8.4z" fill="#fff"/>
+  <path d="M15 47.5c7 2.6 15.5 1.2 20-6.5" fill="none" stroke="#ffc21a" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

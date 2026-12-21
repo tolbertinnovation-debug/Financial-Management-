@@ -40,7 +40,8 @@ def save(img, size, name):
 
 rgba = src.convert('RGBA')
 rgba.putalpha(rounded_mask(W, R - 2))
-for size, name in [(192, 'icon-192.png'), (512, 'icon-512.png'), (48, 'favicon-48.png'), (32, 'favicon-32.png')]:
+# Tab-sized favicons use the simplified wallet mark instead: node pwa/render-small-icons.cjs
+for size, name in [(192, 'icon-192.png'), (512, 'icon-512.png')]:
     save(rgba, size, name)
 
 save(full, 180, 'apple-touch-icon.png')

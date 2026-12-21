@@ -33,7 +33,8 @@ Once deployed over HTTPS (or on `localhost`):
 - **iPhone / iPad**: open in Safari, tap **Share**, then **Add to Home Screen**.
 
 The service worker is generated at build time (`pwa/`), so `npm run dev` runs without it. Use `npm run build && npm run preview` to test offline mode.
-To change the app icon, replace `assets/icon-source.png` and run `python3 pwa/make-icons.py` (needs Pillow).
+Icons: the home-screen/install icons come from `assets/icon-source.png` (`python3 pwa/make-icons.py`, needs Pillow).
+Browser-tab and sidebar icons use the simplified wallet in `assets/wallet-icon*.svg` (`node pwa/render-small-icons.cjs`, needs Playwright).
 
 Click **Explore with demo data** on first launch to see a year of sample activity.
 

@@ -65,7 +65,7 @@ export function App() {
     <div className="app">
       <aside className="sidebar">
         <a className="brand" href="#/dashboard">
-          <img className="brand-mark" src="./icons/icon-192.png" alt="" width="32" height="32" />
+          <img className="brand-mark" src="./icons/wallet.svg" alt="" width="36" height="36" />
           <span>Ledgerly</span>
         </a>
         <nav aria-label="Main">
